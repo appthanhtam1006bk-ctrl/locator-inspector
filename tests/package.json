@@ -1,0 +1,12 @@
+{
+  "name": "locator-inspector-tests",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Harness kiểm chứng dev-only cho locator-inspector. Không thuộc file phát hành.",
+  "scripts": {
+    "test": "node verify.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}
