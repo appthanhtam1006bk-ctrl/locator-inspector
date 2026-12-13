@@ -34,10 +34,11 @@ locator-inspector/
 
 ## Related Project
 
-- **[PenAutoWeb](https://github.com/appthanhtam1006bk-ctrl/PenAutoWeb)** — Visual RPA & Web Automation Chrome Extension (Manifest V3) with Designer, IDE, Workbook, and DOM/CDP adapters.
+- **[PenAutoWeb](https://github.com/appthanhtam1006bk-ctrl/PenAutoWeb)** — Visual RPA & Web Automation Chrome Extension (Manifest V3) with Designer, IDE, Workbook, JS/TS/App Runner, and DOM/CDP adapters ([Packaged Release & Docs on Gumroad](https://thanhtam27.gumroad.com/l/uwkydg)).
 
 ## Contact & Custom Automation Support
 
 Available for remote QA automation, Playwright/RPA scripting, Chrome Extensions, and Full-Stack development (`Python`, `TypeScript`, `React`, `Node.js`):
 - Email: `app.thanhtam1006bk@gmail.com`
 - GitHub: [@appthanhtam1006bk-ctrl](https://github.com/appthanhtam1006bk-ctrl)
+- Digital Products & Templates: [Gumroad Storefront](https://thanhtam27.gumroad.com/l/uwkydg) | [VietPOS Full-Stack Starter](https://thanhtam27.gumroad.com/l/xpxrer)
