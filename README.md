@@ -41,4 +41,4 @@ locator-inspector/
 Available for remote QA automation, Playwright/RPA scripting, Chrome Extensions, and Full-Stack development (`Python`, `TypeScript`, `React`, `Node.js`):
 - Email: `app.thanhtam1006bk@gmail.com`
 - GitHub: [@appthanhtam1006bk-ctrl](https://github.com/appthanhtam1006bk-ctrl)
-- Digital Products & Templates: [Gumroad Storefront](https://thanhtam27.gumroad.com/l/uwkydg) | [VietPOS Full-Stack Starter](https://thanhtam27.gumroad.com/l/xpxrer)
+- Digital Products & Templates: [Locator Inspector $5 Kit](https://thanhtam27.gumroad.com/l/zmhccu) | [PenAutoWeb Bundle](https://thanhtam27.gumroad.com/l/uwkydg) | [VietPOS Starter](https://thanhtam27.gumroad.com/l/xpxrer)
