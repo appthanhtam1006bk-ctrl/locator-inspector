@@ -24,6 +24,7 @@
   const DEFAULT_PICK_HOTKEY = 'p'; // Alt + P : bật/tắt chế độ chọn (pick mode)
   const HOTKEYS_KEY = '__locator_inspector_hotkeys__';
   const ATTRS_KEY = '__locator_inspector_attrs__';
+  const LANG_KEY = '__locator_inspector_lang__';
 
   // ==========================================
   // CẤU HÌNH HOTKEY & THUỘC TÍNH (localStorage)
@@ -127,11 +128,258 @@
     set hoveredElement(el) { hoveredElementRef = (el && typeof el === 'object') ? new WeakRef(el) : null; },
     exportMode: 'durable', // 'basic' | 'durable' (chế độ 'advanced' đã gộp vào 'durable')
     pickMode: false,       // chế độ chọn: Nhấn/di chuyển bằng bàn phím để pick element
+    lang: 'vi',            // 'vi' | 'en'
     handlers: {}
   };
   const state = window[STATE_KEY];
   loadHotkeys();
   loadCustomAttrs();
+  loadLang();
+
+  // ==========================================
+  // SONG NGỮ (VI / EN)
+  // ==========================================
+  const I18N = {
+    vi: {
+      strat_id: 'ID tĩnh',
+      'strat_role-name': 'role + tên',
+      strat_label: 'Nhãn form',
+      strat_combined: 'Kết hợp thuộc tính',
+      strat_text: 'Nội dung text',
+      strat_class: 'Class ổn định',
+      'strat_anchored-path': 'Neo tổ tiên',
+      strat_structural: 'Cấu trúc DOM',
+      strat_absolute: 'XPath tuyệt đối',
+
+      grade_high: 'Bền vững',
+      grade_medium: 'Trung bình',
+      grade_low: 'Dễ vỡ',
+
+      warn_shadow: 'Element nằm trong Shadow DOM — nhiều tool RPA cần cấu hình riêng và XPath chuẩn không hỗ trợ trực tiếp bên trong Shadow DOM.',
+      warn_iframe: 'Element nằm trong iframe — cần chuyển ngữ cảnh frame trước khi dùng locator.',
+      warn_multi_css_combined: 'CSS khớp {n} element — gợi ý locator kết hợp: {combined} (khớp 1).',
+      warn_multi_css_plain: 'CSS khớp {n} element — nên thêm điều kiện lọc.',
+      warn_multi_xpath_combined: 'XPath khớp {n} element — gợi ý locator kết hợp: {combined} (khớp 1).',
+      warn_multi_xpath_plain: 'XPath khớp {n} element — nên thêm điều kiện lọc.',
+      warn_structural: 'Locator phụ thuộc cấu trúc DOM — dễ vỡ khi UI thay đổi.',
+      warn_nth: 'Locator phụ thuộc thứ tự phần tử (nth-of-type).',
+      warn_dynamic_id: 'id "{id}" có dấu hiệu động — không nên dùng làm locator.',
+      warn_no_id_with_combined: 'Element thiếu thuộc tính định danh ổn định — nên bổ sung data-testid="{slug}" ở phía ứng dụng, hoặc tạm dùng locator kết hợp {combined} (khớp 1).',
+      warn_no_id_plain: 'Element thiếu thuộc tính định danh ổn định — nên bổ sung data-testid="{slug}" ở phía ứng dụng.',
+
+      tip_lang: 'Đổi ngôn ngữ (VI / EN)',
+      tip_tester: 'Kiểm tra nhanh CSS / XPath',
+      tip_settings: 'Cấu hình hotkey & thuộc tính',
+      tip_minimize: 'Thu gọn',
+      tip_expand: 'Mở rộng',
+      tip_close_all: 'Đóng tất cả',
+      tester_placeholder: 'Nhập CSS hoặc XPath để kiểm tra...',
+      tester_prev: 'Phần tử trước',
+      tester_next: 'Phần tử tiếp theo',
+      tester_syntax_err: 'Cú pháp lỗi',
+      lbl_hotkey_main: 'thêm tab',
+      lbl_hotkey_pick: 'chế độ chọn',
+      lbl_attrs: 'Ưu tiên:',
+      tip_hotkey_main: 'Hotkey thêm tab',
+      tip_hotkey_pick: 'Hotkey chế độ chọn',
+      attrs_placeholder: 'data-e2e, data-qa-id',
+      tip_attrs: 'Các thuộc tính định danh bổ sung, cách nhau bằng dấu phẩy',
+      mode_durable: 'Bền vững',
+      mode_basic: 'Cơ bản',
+      search_placeholder: 'Lọc tab theo tên...',
+      sort_name: '⇅ Tên',
+      tip_sort: 'Sắp xếp tab theo tên',
+      btn_export_json: '📋 JSON',
+      tip_export_json: 'Copy JSON tất cả tab',
+
+      badge_no_match: 'Không khớp',
+      copy_err: 'Lỗi!',
+      click_to_copy: 'Nhấn để copy',
+      classic_label: 'Locator (Nhấn để copy)',
+      classic_strat: 'Cơ bản',
+      no_css: 'Không có CSS selector.',
+      no_xpath: 'Không có XPath.',
+      chars_count: '{n} ký tự',
+
+      durable_rank_label: 'Xếp hạng Locator (Nhấn để copy)',
+      score_source_semantic: 'ngữ nghĩa',
+      score_from: ' · từ {source}',
+      score_unit: '{score}đ',
+      btn_verify: 'Kiểm tra lại',
+      verify_hint: 'Nhấn "Kiểm tra lại" để đếm lại match của CSS/XPath trên DOM hiện tại.',
+      verify_unknown: 'không xác định',
+      verify_match: '{n} match',
+      verify_result: 'Đã kiểm tra lúc {time} — CSS: {css}, XPath: {xpath}',
+      verify_reattached: ' · đã kết nối lại DOM',
+      verify_detached: ' · element đã rời DOM',
+      no_candidates: 'Không có ứng viên locator phù hợp.',
+      warnings_label: 'Cảnh báo độ bền',
+      no_warnings: 'Không phát hiện rủi ro đáng kể.',
+
+      empty_pick_title: '🎯 Chế độ chọn đang BẬT',
+      empty_pick_hint: 'Di chuột để chọn · ↑↓←→ di chuyển · Enter/Click để thêm tab · Esc để thoát',
+      tab_restored_prefix: 'Khôi phục từ phiên trước · ',
+      tab_rename_tip: 'Nháy đúp để đổi tên',
+      tab_filter_empty: 'Không có tab khớp bộ lọc.',
+      tab_select_prompt: 'Chọn một tab để xem thông tin.',
+      prompt_rename: 'Đổi tên tab:',
+
+      msg_hotkey_invalid: 'Hotkey phải là 1 ký tự a-z hoặc 0-9.',
+      msg_hotkey_dup: 'Hai hotkey không được trùng nhau.',
+      msg_hotkey_saved: 'Đã lưu: Alt+{main} (thêm tab), Alt+{pick} (chọn).',
+      msg_attrs_saved: 'Đã lưu thuộc tính ưu tiên: {attrs}',
+      msg_attrs_cleared: 'Đã xóa danh sách thuộc tính ưu tiên.',
+
+      log_restored: 'Khôi phục {n} tab từ phiên trước (không còn tham chiếu DOM).',
+      log_pick_state: 'Chế độ chọn: {state}',
+      log_pick_on: 'BẬT',
+      log_pick_off: 'TẮT',
+      log_add_tab_err: 'Lỗi khi thêm tab:',
+      log_started: 'Đã bật! Rê chuột + Alt+{main} để thêm tab · Alt+{pick} để bật chế độ chọn.',
+      log_current_mode: 'Chế độ hiện tại: {mode}',
+      log_mode_durable: '🟣 Bền vững (Durable / RPA)',
+      log_mode_basic: '🟡 Cơ bản (Chrome-like)'
+    },
+    en: {
+      strat_id: 'Static ID',
+      'strat_role-name': 'role + name',
+      strat_label: 'Form label',
+      strat_combined: 'Combined attrs',
+      strat_text: 'Text content',
+      strat_class: 'Stable class',
+      'strat_anchored-path': 'Ancestor anchor',
+      strat_structural: 'DOM structure',
+      strat_absolute: 'Absolute XPath',
+
+      grade_high: 'Durable',
+      grade_medium: 'Medium',
+      grade_low: 'Fragile',
+
+      warn_shadow: 'Element is inside Shadow DOM — many RPA tools need extra setup and standard XPath cannot query inside Shadow DOM directly.',
+      warn_iframe: 'Element is inside an iframe — switch frame context before using the locator.',
+      warn_multi_css_combined: 'CSS matches {n} elements — suggested combined locator: {combined} (1 match).',
+      warn_multi_css_plain: 'CSS matches {n} elements — consider adding filter conditions.',
+      warn_multi_xpath_combined: 'XPath matches {n} elements — suggested combined locator: {combined} (1 match).',
+      warn_multi_xpath_plain: 'XPath matches {n} elements — consider adding filter conditions.',
+      warn_structural: 'Locator depends on DOM structure — fragile when UI changes.',
+      warn_nth: 'Locator depends on element order (nth-of-type).',
+      warn_dynamic_id: 'id "{id}" looks dynamic — avoid using it as a locator.',
+      warn_no_id_with_combined: 'Element lacks a stable identifier — add data-testid="{slug}" in the app, or temporarily use combined locator {combined} (1 match).',
+      warn_no_id_plain: 'Element lacks a stable identifier — add data-testid="{slug}" in the app.',
+
+      tip_lang: 'Switch language (VI / EN)',
+      tip_tester: 'Quick test CSS / XPath',
+      tip_settings: 'Configure hotkeys & attributes',
+      tip_minimize: 'Minimize',
+      tip_expand: 'Expand',
+      tip_close_all: 'Close all',
+      tester_placeholder: 'Enter CSS or XPath to test...',
+      tester_prev: 'Previous match',
+      tester_next: 'Next match',
+      tester_syntax_err: 'Invalid syntax',
+      lbl_hotkey_main: 'add tab',
+      lbl_hotkey_pick: 'pick mode',
+      lbl_attrs: 'Priority:',
+      tip_hotkey_main: 'Hotkey to add tab',
+      tip_hotkey_pick: 'Hotkey to toggle pick mode',
+      attrs_placeholder: 'data-e2e, data-qa-id',
+      tip_attrs: 'Extra identifier attributes, comma-separated',
+      mode_durable: 'Durable',
+      mode_basic: 'Basic',
+      search_placeholder: 'Filter tabs by name...',
+      sort_name: '⇅ Name',
+      tip_sort: 'Sort tabs by name',
+      btn_export_json: '📋 JSON',
+      tip_export_json: 'Copy all tabs as JSON',
+
+      badge_no_match: 'No match',
+      copy_err: 'Error!',
+      click_to_copy: 'Click to copy',
+      classic_label: 'Locators (Click to copy)',
+      classic_strat: 'Basic',
+      no_css: 'No CSS selector.',
+      no_xpath: 'No XPath.',
+      chars_count: '{n} chars',
+
+      durable_rank_label: 'Ranked Locators (Click to copy)',
+      score_source_semantic: 'semantic',
+      score_from: ' · from {source}',
+      score_unit: '{score}pts',
+      btn_verify: 'Re-verify',
+      verify_hint: 'Click "Re-verify" to recount CSS/XPath matches on the current DOM.',
+      verify_unknown: 'unknown',
+      verify_match: '{n} match',
+      verify_result: 'Verified at {time} — CSS: {css}, XPath: {xpath}',
+      verify_reattached: ' · DOM reconnected',
+      verify_detached: ' · element detached',
+      no_candidates: 'No suitable locator candidates.',
+      warnings_label: 'Durability Warnings',
+      no_warnings: 'No significant risks detected.',
+
+      empty_pick_title: '🎯 Pick mode is ON',
+      empty_pick_hint: 'Hover to highlight · ↑↓←→ navigate · Enter/Click to add tab · Esc to exit',
+      tab_restored_prefix: 'Restored from previous session · ',
+      tab_rename_tip: 'Double-click to rename',
+      tab_filter_empty: 'No tabs match the filter.',
+      tab_select_prompt: 'Select a tab to inspect.',
+      prompt_rename: 'Rename tab:',
+
+      msg_hotkey_invalid: 'Hotkey must be a single character a-z or 0-9.',
+      msg_hotkey_dup: 'The two hotkeys cannot be the same.',
+      msg_hotkey_saved: 'Saved: Alt+{main} (add tab), Alt+{pick} (pick).',
+      msg_attrs_saved: 'Saved priority attributes: {attrs}',
+      msg_attrs_cleared: 'Cleared priority attributes list.',
+
+      log_restored: 'Restored {n} tab(s) from previous session (no DOM reference).',
+      log_pick_state: 'Pick mode: {state}',
+      log_pick_on: 'ON',
+      log_pick_off: 'OFF',
+      log_add_tab_err: 'Failed to add tab:',
+      log_started: 'Active! Hover + Alt+{main} to add tab · Alt+{pick} to toggle pick mode.',
+      log_current_mode: 'Current mode: {mode}',
+      log_mode_durable: '🟣 Durable / RPA',
+      log_mode_basic: '🟡 Basic (Chrome-like)'
+    }
+  };
+
+  function t(key, vars) {
+    const dict = I18N[state.lang] || I18N.vi;
+    let str = dict[key] != null ? dict[key] : (I18N.vi[key] != null ? I18N.vi[key] : key);
+    if (vars) {
+      Object.keys(vars).forEach(k => {
+        str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
+      });
+    }
+    return str;
+  }
+
+  function loadLang() {
+    try {
+      const raw = localStorage.getItem(LANG_KEY);
+      state.lang = raw === 'en' ? 'en' : 'vi';
+    } catch (e) { state.lang = 'vi'; }
+  }
+
+  function saveLang() {
+    try { localStorage.setItem(LANG_KEY, state.lang); }
+    catch (e) { /* ignore */ }
+  }
+
+  function strategyLabel(strategy) {
+    const key = 'strat_' + strategy;
+    const dict = I18N[state.lang] || I18N.vi;
+    if (dict[key] != null) return dict[key];
+    if (I18N.vi[key] != null) return I18N.vi[key];
+    return strategy;
+  }
+
+  function gradeLabel(grade) {
+    if (!grade) return '—';
+    if (grade.key === 'high' || grade.key === 'medium' || grade.key === 'low') {
+      return t('grade_' + grade.key);
+    }
+    return grade.label || '—';
+  }
 
   // ==========================================
   // HELPER CHUNG
@@ -437,15 +685,6 @@
     'data-testid': 100, 'data-test': 98, 'data-qa': 98, 'data-cy': 98,
     'id': 92, 'role-name': 91, 'label': 88, 'aria-label': 86, 'combined': 85, 'name': 84, 'role': 80,
     'placeholder': 82, 'text': 68, 'class': 64, 'anchored-path': 54, 'structural': 26, 'absolute': 12
-  };
-
-  // Nhãn tiếng Việt cho từng chiến lược
-  const STRATEGY_LABEL = {
-    'data-testid': 'data-testid', 'data-test': 'data-test', 'data-qa': 'data-qa', 'data-cy': 'data-cy',
-    'id': 'ID tĩnh', 'role-name': 'role + tên', 'label': 'Nhãn form', 'aria-label': 'aria-label',
-    'combined': 'Kết hợp thuộc tính', 'name': 'name', 'role': 'role', 'placeholder': 'placeholder',
-    'text': 'Nội dung text', 'class': 'Class ổn định', 'anchored-path': 'Neo tổ tiên',
-    'structural': 'Cấu trúc DOM', 'absolute': 'XPath tuyệt đối'
   };
 
   // Escape giá trị khi đặt trong attribute selector dạng "..."
@@ -1105,9 +1344,9 @@
   }
 
   function gradeFromScore(score) {
-    if (score >= 90) return { key: 'high', label: 'Bền vững' };
-    if (score >= 65) return { key: 'medium', label: 'Trung bình' };
-    return { key: 'low', label: 'Dễ vỡ' };
+    if (score >= 90) return { key: 'high', label: t('grade_high') };
+    if (score >= 65) return { key: 'medium', label: t('grade_medium') };
+    return { key: 'low', label: t('grade_low') };
   }
 
   // Tìm tổ hợp 1-2 thuộc tính ổn định của element khớp duy nhất 1 element trên root
@@ -1151,25 +1390,28 @@
     const combined = getCombinedSuggestion(el);
     const rootNode = el.getRootNode ? el.getRootNode() : null;
     if (rootNode && rootNode.nodeType === 11) {
-      warnings.push('Element nằm trong Shadow DOM — nhiều tool RPA cần cấu hình riêng và XPath chuẩn không hỗ trợ trực tiếp bên trong Shadow DOM.');
+      warnings.push(t('warn_shadow'));
     } else if (rootNode && rootNode.nodeType === 9 && rootNode !== document) {
-      warnings.push('Element nằm trong iframe — cần chuyển ngữ cảnh frame trước khi dùng locator.');
+      warnings.push(t('warn_iframe'));
     }
     if (bestCss && bestCss.matches > 1) {
-      warnings.push(`CSS khớp ${bestCss.matches} element — `
-        + (combined ? `gợi ý locator kết hợp: ${combined} (khớp 1).` : 'nên thêm điều kiện lọc.'));
+      warnings.push(combined
+        ? t('warn_multi_css_combined', { n: bestCss.matches, combined })
+        : t('warn_multi_css_plain', { n: bestCss.matches }));
     }
     if (bestXPath && bestXPath.matches > 1) {
-      warnings.push(`XPath khớp ${bestXPath.matches} element — `
-        + (combined ? `gợi ý locator kết hợp: ${combined} (khớp 1).` : 'nên thêm điều kiện lọc.'));
+      warnings.push(combined
+        ? t('warn_multi_xpath_combined', { n: bestXPath.matches, combined })
+        : t('warn_multi_xpath_plain', { n: bestXPath.matches }));
     }
-    if (bestCss && bestCss.strategy === 'structural') warnings.push('Locator phụ thuộc cấu trúc DOM — dễ vỡ khi UI thay đổi.');
-    if (bestCss && /:nth-(child|of-type)\(/.test(bestCss.value)) warnings.push('Locator phụ thuộc thứ tự phần tử (nth-of-type).');
-    if (el.id && isDynamic(el.id)) warnings.push(`id "${el.id}" có dấu hiệu động — không nên dùng làm locator.`);
+    if (bestCss && bestCss.strategy === 'structural') warnings.push(t('warn_structural'));
+    if (bestCss && /:nth-(child|of-type)\(/.test(bestCss.value)) warnings.push(t('warn_nth'));
+    if (el.id && isDynamic(el.id)) warnings.push(t('warn_dynamic_id', { id: el.id }));
     if (!getData(el, 'testid') && !getData(el, 'test') && !getFirstCustomTestAttr(el) && !el.getAttribute('aria-label') && !el.id) {
-      warnings.push('Element thiếu thuộc tính định danh ổn định — nên bổ sung '
-        + `data-testid="${suggestTestId(el)}" ở phía ứng dụng`
-        + (combined ? `, hoặc tạm dùng locator kết hợp ${combined} (khớp 1)` : '') + '.');
+      const slug = suggestTestId(el);
+      warnings.push(combined
+        ? t('warn_no_id_with_combined', { slug, combined })
+        : t('warn_no_id_plain', { slug }));
     }
     return warnings;
   }
@@ -1429,7 +1671,7 @@
       : (state.tabs[0] ? state.tabs[0].id : null);
     if (data.exportMode === 'basic' || data.exportMode === 'durable') state.exportMode = data.exportMode;
     else state.exportMode = 'durable'; // 'advanced' đã gộp vào 'durable'
-    console.log(`${LOG_PREFIX} Khôi phục ${state.tabs.length} tab từ phiên trước (không còn tham chiếu DOM).`);
+    console.log(`${LOG_PREFIX} ${t('log_restored', { n: state.tabs.length })}`);
   }
 
   // ==========================================
@@ -1630,14 +1872,25 @@
         else if (c.kind === 'xpath') c.matches = countXPath(c.value, root);
       });
     }
-    const fmt = (n) => (n < 0 ? 'không xác định' : `${n} match`);
     lastVerify = {
       tabId: tab.id,
-      text: `Đã kiểm tra lúc ${new Date().toLocaleTimeString()} — CSS: ${fmt(cssCount)}, XPath: ${fmt(xpathCount)}`
-        + (reattached ? ' · đã kết nối lại DOM' : (el && el.isConnected ? '' : ' · element đã rời DOM'))
+      time: new Date().toLocaleTimeString(),
+      cssCount,
+      xpathCount,
+      status: reattached ? 'reattached' : (el && el.isConnected ? 'connected' : 'detached')
     };
     saveSession();
     renderUI();
+  }
+
+  function formatVerifyInfo(info) {
+    if (!info) return t('verify_hint');
+    if (info.text && typeof info.cssCount !== 'number') return info.text;
+    const fmt = (n) => (n < 0 ? t('verify_unknown') : t('verify_match', { n }));
+    const suffix = info.status === 'reattached'
+      ? t('verify_reattached')
+      : (info.status === 'detached' ? t('verify_detached') : '');
+    return t('verify_result', { time: info.time, css: fmt(info.cssCount), xpath: fmt(info.xpathCount) }) + suffix;
   }
 
   function closeTab(tabId) {
@@ -1667,7 +1920,7 @@
     const dock = shadow.querySelector('.dock');
     const btn = shadow.getElementById('min-btn');
     if (dock) dock.classList.remove('minimized');
-    if (btn) { btn.textContent = '—'; btn.title = 'Thu gọn'; }
+    if (btn) { btn.textContent = '—'; btn.title = t('tip_minimize'); }
   }
 
   // Bật/tắt chế độ chọn: overlay bám theo con trỏ, click/Enter để pick, Esc để thoát.
@@ -1683,7 +1936,7 @@
     host.style.display = (state.tabs.length || state.pickMode) ? 'block' : 'none';
     updateOverlay();
     renderUI();
-    console.log(`${LOG_PREFIX} Chế độ chọn: ${state.pickMode ? 'BẬT' : 'TẮT'}`);
+    console.log(`${LOG_PREFIX} ${t('log_pick_state', { state: state.pickMode ? t('log_pick_on') : t('log_pick_off') })}`);
   }
 
   // Thêm tab cho element được chọn (bỏ qua html/body và UI của tool)
@@ -1794,7 +2047,7 @@
       expandPanel();
       const el = resolveHoveredElement();
       if (el) {
-        try { addTab(el); } catch (err) { console.error(`${LOG_PREFIX} Lỗi khi thêm tab:`, err); }
+        try { addTab(el); } catch (err) { console.error(`${LOG_PREFIX} ${t('log_add_tab_err')}`, err); }
       } else if (state.tabs.length > 0) {
         host.style.display = 'block';
         renderUI();
@@ -1954,43 +2207,114 @@
       .tester-input:focus { outline: none; border-color: #007acc; }
       .set-attrs { width: 160px; background: #252526; border: 1px solid #3c3c3c; color: #d4d4d4; border-radius: 4px; padding: 2px 6px; font-family: inherit; font-size: 11px; }
       .set-attrs:focus { outline: none; border-color: #007acc; }
+      .lang-btn { font-size: 11px; font-weight: 700; min-width: 28px; color: #aaa; }
+      .lang-btn:hover { color: #fff; }
       @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
     </style>
     <div class="dock">
       <div class="header" id="drag-handle">
         <span class="title">🦀 locator-inspector <span id="pick-indicator" style="display:none; color:#00c853;">● PICK</span></span>
         <div class="header-right">
-          <button class="close-all-btn" id="tester-btn" title="Kiểm tra nhanh CSS / XPath">🔍</button>
-          <button class="close-all-btn" id="settings-btn" title="Cấu hình hotkey & thuộc tính">⚙</button>
-          <button class="close-all-btn" id="min-btn" title="Thu gọn / Mở rộng">—</button>
-          <button class="close-all-btn" id="close-all" title="Đóng tất cả">✖</button>
+          <button class="close-all-btn lang-btn" id="lang-btn" title="">VI</button>
+          <button class="close-all-btn" id="tester-btn" title="">🔍</button>
+          <button class="close-all-btn" id="settings-btn" title="">⚙</button>
+          <button class="close-all-btn" id="min-btn" title="">—</button>
+          <button class="close-all-btn" id="close-all" title="">✖</button>
         </div>
       </div>
       <div class="tester" id="tester-row" style="display:none;">
-        <input class="tester-input" id="tester-input" type="text" placeholder="Nhập CSS hoặc XPath để kiểm tra...">
+        <input class="tester-input" id="tester-input" type="text" placeholder="">
         <span id="tester-badge"><span class="badge error">0 match</span></span>
-        <button class="tool-btn" id="tester-prev" title="Phần tử trước">◀</button>
-        <button class="tool-btn" id="tester-next" title="Phần tử tiếp theo">▶</button>
+        <button class="tool-btn" id="tester-prev" title="">◀</button>
+        <button class="tool-btn" id="tester-next" title="">▶</button>
       </div>
       <div class="settings" id="settings-row" style="display:none;">
-        <label>Alt+<input class="set-input" id="set-hotkey" maxlength="1" title="Hotkey thêm tab"></label><span>thêm tab</span>
-        <label>Alt+<input class="set-input" id="set-pick-hotkey" maxlength="1" title="Hotkey chế độ chọn"></label><span>chế độ chọn</span>
-        <label>Ưu tiên:<input class="set-attrs" id="set-attrs" type="text" placeholder="data-e2e, data-qa-id" title="Các thuộc tính định danh bổ sung, cách nhau bằng dấu phẩy"></label>
+        <label>Alt+<input class="set-input" id="set-hotkey" maxlength="1" title=""></label><span id="lbl-hotkey-main"></span>
+        <label>Alt+<input class="set-input" id="set-pick-hotkey" maxlength="1" title=""></label><span id="lbl-hotkey-pick"></span>
+        <label><span id="lbl-attrs"></span><input class="set-attrs" id="set-attrs" type="text" placeholder="" title=""></label>
         <span class="set-msg" id="set-msg"></span>
       </div>
       <div class="mode-switch" id="mode-switch">
-        <button class="mode-btn active" data-mode="durable">Bền vững <span class="badge" style="background:#9c27b0;color:#fff;">RPA</span></button>
-        <button class="mode-btn" data-mode="basic">Cơ bản <span class="badge bas" style="background:#ffc107;color:#000;">Chrome</span></button>
+        <button class="mode-btn active" data-mode="durable"><span id="lbl-mode-durable"></span> <span class="badge" style="background:#9c27b0;color:#fff;">RPA</span></button>
+        <button class="mode-btn" data-mode="basic"><span id="lbl-mode-basic"></span> <span class="badge bas" style="background:#ffc107;color:#000;">Chrome</span></button>
       </div>
       <div class="tab-toolbar" id="tab-toolbar" style="display:none;">
-        <input class="tab-search" id="tab-search" type="text" placeholder="Lọc tab theo tên...">
-        <button class="tool-btn" id="tab-sort" title="Sắp xếp tab theo tên">⇅ Tên</button>
-        <button class="tool-btn" id="tab-export" title="Copy JSON tất cả tab">📋 JSON</button>
+        <input class="tab-search" id="tab-search" type="text" placeholder="">
+        <button class="tool-btn" id="tab-sort" title=""></button>
+        <button class="tool-btn" id="tab-export" title=""></button>
       </div>
       <div class="tabs" id="tabs-container"></div>
       <div class="content" id="content-container"></div>
     </div>
   `);
+
+  function applyChromeI18n() {
+    const dock = shadow.querySelector('.dock');
+    const minimized = dock && dock.classList.contains('minimized');
+    const langBtn = shadow.getElementById('lang-btn');
+    if (langBtn) { langBtn.textContent = state.lang.toUpperCase(); langBtn.title = t('tip_lang'); }
+    const testerBtnEl = shadow.getElementById('tester-btn');
+    if (testerBtnEl) testerBtnEl.title = t('tip_tester');
+    const settingsBtnEl = shadow.getElementById('settings-btn');
+    if (settingsBtnEl) settingsBtnEl.title = t('tip_settings');
+    const minBtnEl = shadow.getElementById('min-btn');
+    if (minBtnEl) minBtnEl.title = minimized ? t('tip_expand') : t('tip_minimize');
+    const closeAllEl = shadow.getElementById('close-all');
+    if (closeAllEl) closeAllEl.title = t('tip_close_all');
+
+    const testerInEl = shadow.getElementById('tester-input');
+    if (testerInEl) testerInEl.placeholder = t('tester_placeholder');
+    const testerPrevEl = shadow.getElementById('tester-prev');
+    if (testerPrevEl) testerPrevEl.title = t('tester_prev');
+    const testerNextEl = shadow.getElementById('tester-next');
+    if (testerNextEl) testerNextEl.title = t('tester_next');
+
+    const setHkEl = shadow.getElementById('set-hotkey');
+    if (setHkEl) setHkEl.title = t('tip_hotkey_main');
+    const setPickEl = shadow.getElementById('set-pick-hotkey');
+    if (setPickEl) setPickEl.title = t('tip_hotkey_pick');
+    const setAttrsEl = shadow.getElementById('set-attrs');
+    if (setAttrsEl) { setAttrsEl.placeholder = t('attrs_placeholder'); setAttrsEl.title = t('tip_attrs'); }
+
+    const lblMain = shadow.getElementById('lbl-hotkey-main');
+    if (lblMain) lblMain.textContent = t('lbl_hotkey_main');
+    const lblPick = shadow.getElementById('lbl-hotkey-pick');
+    if (lblPick) lblPick.textContent = t('lbl_hotkey_pick');
+    const lblAttrs = shadow.getElementById('lbl-attrs');
+    if (lblAttrs) lblAttrs.textContent = t('lbl_attrs');
+    const lblDur = shadow.getElementById('lbl-mode-durable');
+    if (lblDur) lblDur.textContent = t('mode_durable');
+    const lblBas = shadow.getElementById('lbl-mode-basic');
+    if (lblBas) lblBas.textContent = t('mode_basic');
+
+    const tabSearchEl = shadow.getElementById('tab-search');
+    if (tabSearchEl) tabSearchEl.placeholder = t('search_placeholder');
+    const tabSortEl = shadow.getElementById('tab-sort');
+    if (tabSortEl) tabSortEl.title = t('tip_sort');
+    const tabExportEl = shadow.getElementById('tab-export');
+    if (tabExportEl) { tabExportEl.textContent = t('btn_export_json'); tabExportEl.title = t('tip_export_json'); }
+  }
+
+  function setLang(nextLang) {
+    state.lang = nextLang === 'en' ? 'en' : 'vi';
+    saveLang();
+    state.tabs.forEach(tab => {
+      if (!tab || !tab.durable) return;
+      tab.durable.grade = gradeFromScore(tab.durable.score || 0);
+      const el = getTabElement(tab);
+      if (el && el.isConnected) {
+        const bestCss = tab.durable.css ? { value: tab.durable.css, matches: tab.durable.cssMatches, strategy: tab.durable.strategy } : null;
+        const bestXPath = tab.durable.xpath ? { value: tab.durable.xpath, matches: tab.durable.xpathMatches } : null;
+        tab.durable.warnings = buildWarnings(el, bestCss, bestXPath);
+      }
+    });
+    const setMsgEl = shadow.getElementById('set-msg');
+    if (setMsgEl) setMsgEl.textContent = '';
+    applyChromeI18n();
+    const testerRowEl = shadow.getElementById('tester-row');
+    if (testerRowEl && testerRowEl.style.display !== 'none') runTester(false);
+    renderUI();
+  }
 
   // ==========================================
   // RENDER UI
@@ -1999,7 +2323,7 @@
   function matchesBadgeHtml(matches) {
     if (matches === 1) return '<span class="badge unique">Unique</span>';
     if (matches > 1) return `<span class="badge multiple">Multiple (${matches})</span>`;
-    return '<span class="badge error">Không khớp</span>';
+    return `<span class="badge error">${escapeHtml(t('badge_no_match'))}</span>`;
   }
 
   // Gắn sự kiện copy cho các nút trong vùng nội dung
@@ -2011,7 +2335,7 @@
         const original = btn.textContent;
         copyToClipboard(text)
           .then(() => { btn.textContent = 'Copied!'; btn.classList.add('copied'); })
-          .catch(() => { btn.textContent = 'Lỗi!'; })
+          .catch(() => { btn.textContent = t('copy_err'); })
           .then(() => setTimeout(() => {
             btn.textContent = original;
             btn.classList.remove('copied');
@@ -2037,35 +2361,37 @@
 
     const cssMatches = data.css ? countCss(data.css, root) : -1;
     const xpathMatches = data.xpath ? countXPath(data.xpath, root) : -1;
+    const clickHint = t('click_to_copy');
+    const basicStrat = escapeHtml(t('classic_strat'));
 
     const cssRow = data.css ? `
-      <button class="cand" data-target="css" data-kind="css" title="${escapeHtml(data.css + ' (Nhấn để copy)')}">
+      <button class="cand" data-target="css" data-kind="css" title="${escapeHtml(`${data.css} (${clickHint})`)}">
         <span class="cand-kind">CSS</span>
-        <span class="cand-strat">Cơ bản</span>
+        <span class="cand-strat">${basicStrat}</span>
         <span class="cand-val">${escapeHtml(data.css)}</span>
         <span class="cand-score">${matchesBadgeHtml(cssMatches)}</span>
-      </button>` : '<div class="hint">Không có CSS selector.</div>';
+      </button>` : `<div class="hint">${escapeHtml(t('no_css'))}</div>`;
 
     const xpathRow = data.xpath ? `
-      <button class="cand" data-target="xpath" data-kind="xpath" title="${escapeHtml(data.xpath + ' (Nhấn để copy)')}">
+      <button class="cand" data-target="xpath" data-kind="xpath" title="${escapeHtml(`${data.xpath} (${clickHint})`)}">
         <span class="cand-kind">XPATH</span>
-        <span class="cand-strat">Cơ bản</span>
+        <span class="cand-strat">${basicStrat}</span>
         <span class="cand-val">${escapeHtml(data.xpath)}</span>
         <span class="cand-score">${matchesBadgeHtml(xpathMatches)}</span>
-      </button>` : '<div class="hint">Không có XPath.</div>';
+      </button>` : `<div class="hint">${escapeHtml(t('no_xpath'))}</div>`;
 
     const htmlRow = `
-      <button class="cand" data-target="html" title="${escapeHtml((data.html || '').slice(0, 200) + ' (Nhấn để copy)')}">
+      <button class="cand" data-target="html" title="${escapeHtml(`${(data.html || '').slice(0, 200)} (${clickHint})`)}">
         <span class="cand-kind">HTML</span>
         <span class="cand-strat">outerHTML</span>
         <span class="cand-val">${escapeHtml(data.html || '')}</span>
-        <span class="cand-score">${(data.html || '').length} ký tự</span>
+        <span class="cand-score">${escapeHtml(t('chars_count', { n: (data.html || '').length }))}</span>
       </button>`;
 
     return `
       <div class="field">
         <div class="label-row">
-          <span class="label">Locator (Nhấn để copy)</span>
+          <span class="label">${escapeHtml(t('classic_label'))}</span>
         </div>
         <div class="cand-list">${cssRow}${xpathRow}${htmlRow}</div>
       </div>
@@ -2076,8 +2402,10 @@
   // (đã bỏ field CSS/XPath/semantic, outerHTML và khối "Xuất cho RPA")
   function buildDurableHtml(tab, data, copyMap) {
     const grade = data.grade || { key: 'low', label: '—' };
-    const scoreSource = data.scoreKind === 'semantic' ? 'ngữ nghĩa'
+    const gradeText = gradeLabel(grade);
+    const scoreSource = data.scoreKind === 'semantic' ? t('score_source_semantic')
       : (data.scoreKind === 'css' ? 'CSS' : (data.scoreKind === 'xpath' ? 'XPath' : ''));
+    const clickHint = t('click_to_copy');
 
     const candidates = data.candidates || [];
     // Đánh dấu ứng viên tốt nhất theo từng loại (để nhận biết khi bỏ field riêng)
@@ -2089,43 +2417,43 @@
           const key = 'cand_' + i;
           copyMap[key] = c.value;
           const kindLabel = c.kind === 'css' ? 'CSS' : (c.kind === 'xpath' ? 'XPATH' : 'Playwright');
-          const strat = STRATEGY_LABEL[c.strategy] || c.strategy;
-          const matchesText = c.matches === 1 ? '1 match' : (c.matches > 1 ? `${c.matches} match` : '—');
+          const strat = strategyLabel(c.strategy);
+          const matchesText = c.matches > 0 ? t('verify_match', { n: c.matches }) : '—';
           const bestBadge = c.best ? '<span class="cand-best">BEST</span>' : '';
           return `
-            <button class="cand${c.best ? ' best' : ''}" data-target="${key}" data-kind="${c.kind}" title="${escapeHtml(c.value + ' (Nhấn để copy)')}">
+            <button class="cand${c.best ? ' best' : ''}" data-target="${key}" data-kind="${c.kind}" title="${escapeHtml(`${c.value} (${clickHint})`)}">
               <span class="cand-kind">${bestBadge}${kindLabel}</span>
               <span class="cand-strat">${escapeHtml(strat)}</span>
               <span class="cand-val">${escapeHtml(c.value)}</span>
-              <span class="cand-score">${c.score}đ · ${matchesText}</span>
+              <span class="cand-score">${escapeHtml(t('score_unit', { score: c.score }))} · ${escapeHtml(matchesText)}</span>
             </button>`;
         }).join('')
-      : '<div class="hint">Không có ứng viên locator phù hợp.</div>';
+      : `<div class="hint">${escapeHtml(t('no_candidates'))}</div>`;
 
     const warnings = data.warnings || [];
     const warningsHtml = warnings.length
       ? `<ul class="warn-list">${warnings.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>`
-      : '<div class="hint">Không phát hiện rủi ro đáng kể.</div>';
+      : `<div class="hint">${escapeHtml(t('no_warnings'))}</div>`;
 
     const verifyInfo = (lastVerify && lastVerify.tabId === tab.id)
-      ? lastVerify.text
-      : 'Nhấn "Kiểm tra lại" để đếm lại match của CSS/XPath trên DOM hiện tại.';
+      ? formatVerifyInfo(lastVerify)
+      : t('verify_hint');
 
     return `
       <div class="field">
         <div class="label-row">
-          <span class="label">Xếp hạng Locator (Nhấn để copy)</span>
-          <span class="score-badge ${grade.key}">${data.score}/100 · ${escapeHtml(grade.label)}${scoreSource ? ` · từ ${escapeHtml(scoreSource)}` : ''}</span>
+          <span class="label">${escapeHtml(t('durable_rank_label'))}</span>
+          <span class="score-badge ${grade.key}">${data.score}/100 · ${escapeHtml(gradeText)}${scoreSource ? escapeHtml(t('score_from', { source: scoreSource })) : ''}</span>
         </div>
         <div class="verify-row">
-          <button class="copy-btn" id="verify-btn" style="padding:4px 10px;">Kiểm tra lại</button>
+          <button class="copy-btn" id="verify-btn" style="padding:4px 10px;">${escapeHtml(t('btn_verify'))}</button>
           <span class="hint" id="verify-result">${escapeHtml(verifyInfo)}</span>
         </div>
         <div class="cand-list">${candidatesHtml}</div>
       </div>
       <div class="field">
         <div class="label-row">
-          <span class="label">Cảnh báo độ bền</span>
+          <span class="label">${escapeHtml(t('warnings_label'))}</span>
         </div>
         ${warningsHtml}
       </div>
@@ -2196,14 +2524,15 @@
     if (searchInput.value !== tabQuery) searchInput.value = tabQuery;
     const sortBtn = shadow.getElementById('tab-sort');
     sortBtn.classList.toggle('active', tabSort !== null);
-    sortBtn.textContent = tabSort === 'asc' ? '⇅ Tên ↑' : (tabSort === 'desc' ? '⇅ Tên ↓' : '⇅ Tên');
+    const sortBase = t('sort_name');
+    sortBtn.textContent = tabSort === 'asc' ? `${sortBase} ↑` : (tabSort === 'desc' ? `${sortBase} ↓` : sortBase);
 
     if (state.tabs.length === 0) {
       if (state.pickMode) {
         host.style.display = 'block';
         setHtml(tabsContainer, '');
-        setHtml(contentContainer, '<div class="empty-state">🎯 Chế độ chọn đang BẬT<br><br>'
-          + '<span class="hint">Di chuột để chọn · ↑↓←→ di chuyển · Enter/Click để thêm tab · Esc để thoát</span></div>');
+        setHtml(contentContainer, `<div class="empty-state">${escapeHtml(t('empty_pick_title'))}<br><br>`
+          + `<span class="hint">${escapeHtml(t('empty_pick_hint'))}</span></div>`);
       } else {
         host.style.display = 'none';
       }
@@ -2224,7 +2553,7 @@
       ? visibleTabs.map(tab => {
           const isActive = tab.id === state.activeTabId;
           const restoredMark = tab.restored ? ' ↺' : '';
-          const title = (tab.restored ? 'Khôi phục từ phiên trước · ' : '') + 'Nháy đúp để đổi tên';
+          const title = (tab.restored ? t('tab_restored_prefix') : '') + t('tab_rename_tip');
           return `
             <div class="tab ${isActive ? 'active' : ''}" data-id="${tab.id}" title="${escapeHtml(title)}">
               <span class="tab-name">${escapeHtml(tabDisplayName(tab))}${restoredMark}</span>
@@ -2232,11 +2561,11 @@
             </div>
           `;
         }).join('')
-      : '<div class="tab-empty">Không có tab khớp bộ lọc.</div>');
+      : `<div class="tab-empty">${escapeHtml(t('tab_filter_empty'))}</div>`);
 
     const activeTab = state.tabs.find(t => t.id === state.activeTabId);
     if (!activeTab) {
-      setHtml(contentContainer, `<div class="empty-state">Chọn một tab để xem thông tin.</div>`);
+      setHtml(contentContainer, `<div class="empty-state">${escapeHtml(t('tab_select_prompt'))}</div>`);
       return;
     }
 
@@ -2271,7 +2600,7 @@
           e.stopPropagation();
           const tab = state.tabs.find(t => t.id === tabId);
           if (!tab || typeof window.prompt !== 'function') return;
-          const next = window.prompt('Đổi tên tab:', tabDisplayName(tab));
+          const next = window.prompt(t('prompt_rename'), tabDisplayName(tab));
           if (next === null) return;
           const trimmed = next.trim();
           if (trimmed) tab.label = trimmed; else delete tab.label;
@@ -2313,10 +2642,13 @@
 
   const dockEl = shadow.querySelector('.dock');
   const minBtn = shadow.getElementById('min-btn');
+  shadow.getElementById('lang-btn').addEventListener('click', () => {
+    setLang(state.lang === 'vi' ? 'en' : 'vi');
+  });
   minBtn.addEventListener('click', () => {
     const minimized = dockEl.classList.toggle('minimized');
     minBtn.textContent = minimized ? '▢' : '—';
-    minBtn.title = minimized ? 'Mở rộng' : 'Thu gọn';
+    minBtn.title = minimized ? t('tip_expand') : t('tip_minimize');
   });
 
   // ==========================================
@@ -2337,7 +2669,7 @@
     const orig = tabExportBtn.textContent;
     copyToClipboard(json)
       .then(() => { tabExportBtn.textContent = 'Copied!'; tabExportBtn.classList.add('active'); })
-      .catch(() => { tabExportBtn.textContent = 'Lỗi!'; })
+      .catch(() => { tabExportBtn.textContent = t('copy_err'); })
       .then(() => setTimeout(() => {
         tabExportBtn.textContent = orig;
         tabExportBtn.classList.remove('active');
@@ -2373,7 +2705,7 @@
     if (found === null) {
       testerMatches = [];
       testerIndex = -1;
-      setHtml(testerBadge, '<span class="badge error">Cú pháp lỗi</span>');
+      setHtml(testerBadge, `<span class="badge error">${escapeHtml(t('tester_syntax_err'))}</span>`);
       clearPreviewOverlays();
       return { kind, matches: -1 };
     }
@@ -2438,19 +2770,19 @@
       const raw = input.value.trim().toLowerCase();
       const current = which === 'main' ? hotkeys.main : hotkeys.pick;
       if (!/^[a-z0-9]$/.test(raw)) {
-        setMsg.textContent = 'Hotkey phải là 1 ký tự a-z hoặc 0-9.';
+        setMsg.textContent = t('msg_hotkey_invalid');
         input.value = current;
         return;
       }
       const other = which === 'main' ? hotkeys.pick : hotkeys.main;
       if (raw === other) {
-        setMsg.textContent = 'Hai hotkey không được trùng nhau.';
+        setMsg.textContent = t('msg_hotkey_dup');
         input.value = current;
         return;
       }
       if (which === 'main') hotkeys.main = raw; else hotkeys.pick = raw;
       saveHotkeys();
-      setMsg.textContent = `Đã lưu: Alt+${hotkeys.main.toUpperCase()} (thêm tab), Alt+${hotkeys.pick.toUpperCase()} (chọn).`;
+      setMsg.textContent = t('msg_hotkey_saved', { main: hotkeys.main.toUpperCase(), pick: hotkeys.pick.toUpperCase() });
     });
   }
   bindHotkeyInput(setHotkeyInput, 'main');
@@ -2461,8 +2793,8 @@
     setAttrsInput.value = customTestAttrs.join(', ');
     saveCustomAttrs();
     setMsg.textContent = customTestAttrs.length
-      ? `Đã lưu thuộc tính ưu tiên: ${customTestAttrs.join(', ')}`
-      : 'Đã xóa danh sách thuộc tính ưu tiên.';
+      ? t('msg_attrs_saved', { attrs: customTestAttrs.join(', ') })
+      : t('msg_attrs_cleared');
   });
 
   // ==========================================
@@ -2519,12 +2851,13 @@
   restoreSession();
   attachFrameListeners();
   window.addEventListener('load', state.handlers.onLoad);
+  applyChromeI18n();
   renderUI();
 
-  console.log(`${LOG_PREFIX} Đã bật! Rê chuột + Alt+${hotkeys.main.toUpperCase()} để thêm tab · Alt+${hotkeys.pick.toUpperCase()} để bật chế độ chọn.`);
+  console.log(`${LOG_PREFIX} ${t('log_started', { main: hotkeys.main.toUpperCase(), pick: hotkeys.pick.toUpperCase() })}`);
   const MODE_LOG = {
-    durable: '🟣 Bền vững (Durable / RPA)',
-    basic: '🟡 Cơ bản (Chrome-like)'
+    durable: t('log_mode_durable'),
+    basic: t('log_mode_basic')
   };
-  console.log(`Chế độ hiện tại: ${MODE_LOG[state.exportMode]}`);
+  console.log(t('log_current_mode', { mode: MODE_LOG[state.exportMode] }));
 })();

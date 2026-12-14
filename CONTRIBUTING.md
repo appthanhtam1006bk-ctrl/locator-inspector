@@ -11,7 +11,7 @@
 - Phân phối dưới dạng **một file JS duy nhất** `locator-inspector.js`, bọc trong IIFE.
 - **Không build step, không dependency, không server.**
 - Cách dùng: paste vào DevTools Console, hoặc cài như Tampermonkey userscript.
-- Ngôn ngữ UI và comment: **tiếng Việt**.
+- Ngôn ngữ UI: hỗ trợ song ngữ **tiếng Việt / tiếng Anh** (mặc định tiếng Việt, nút chuyển `VI`/`EN`); comment code: **tiếng Việt**.
 
 ---
 
@@ -48,11 +48,12 @@ Các thành phần sau là "API" của tool. **Không được đổi tùy tiệ
 | Hotkey chế độ chọn (mặc định) | `Alt + P` (`hotkeys.pick`, mặc định `'p'`) bật/tắt Pick mode |
 | Cấu hình hotkey | `localStorage['__locator_inspector_hotkeys__']`, shape `{ main, pick }` (mỗi giá trị là **một ký tự** `[a-z0-9]`); hai hotkey không được trùng nhau |
 | Cấu hình thuộc tính ưu tiên | `localStorage['__locator_inspector_attrs__']`, mảng tên thuộc tính (tối đa 10, khớp `/^[a-z][a-z0-9_-]*$/`) |
+| Ngôn ngữ giao diện | `localStorage['__locator_inspector_lang__']`, `'vi'` \| `'en'` (mặc định `'vi'`) |
 | Panel host id | `__locator_inspector_panel__` |
 | Overlay id | `__locator_inspector_overlay__` |
 | Preview overlay id | `__locator_inspector_test_overlays__` (hiển thị nhiều match cho Live Tester và hover ứng viên) |
 | Global state | `window.__locatorInspectorState` |
-| State shape | `{ tabs, activeTabId, hoveredElement, exportMode, pickMode, handlers }` (`hoveredElement` được bọc qua getter/setter dùng `WeakRef` nội bộ để tránh giữ strong reference) |
+| State shape | `{ tabs, activeTabId, hoveredElement, exportMode, pickMode, lang, handlers }` (`hoveredElement` được bọc qua getter/setter dùng `WeakRef` nội bộ để tránh giữ strong reference) |
 | `exportMode` | `'basic'` \| `'durable'` (mặc định `'durable'`); chế độ `'advanced'` đã bị gộp vào `'durable'` (phiên cũ có `advanced` sẽ ép về `'durable'`) |
 | `pickMode` | `boolean` — chế độ chọn: overlay bám con trỏ kèm tooltip nổi, click/`Enter` pick, `Esc` thoát |
 | Tab shape | `{ id, elementRef: WeakRef<Element>, tag, idAttr, label?, meta{tag,testid,role,label,name,text}, basic{css,xpath,html}, durable{css,xpath,semantic,html,cssMatches,xpathMatches,semanticMatches,score,scoreKind,scoreStrategy,grade,strategy,candidates,suggestedTestId,warnings}, restored? }` (field `advanced` đã bỏ) |
@@ -74,7 +75,8 @@ Các thành phần sau là "API" của tool. **Không được đổi tùy tiệ
 | Khối | Thành phần chính | Vai trò |
 |---|---|---|
 | Cleanup | khối đầu IIFE, dựa trên `state.handlers` | Gỡ listener/panel/overlay (`PANEL_ID`, `OVERLAY_ID`, `TEST_OVERLAY_ID`, `onLoad`, `frameDocs` dạng `WeakRef`/raw) của lần inject trước |
-| State | `window.__locatorInspectorState`, biến `state` | Nguồn dữ liệu duy nhất của tool (`hoveredElement` dùng `WeakRef` nội bộ) |
+| State | `window.__locatorInspectorState`, biến `state` | Nguồn dữ liệu duy nhất của tool (`hoveredElement` dùng `WeakRef` nội bộ, `lang` mặc định `'vi'`) |
+| Song ngữ (i18n) | `I18N`, `t`, `loadLang`, `saveLang`, `setLang`, `applyChromeI18n`, `strategyLabel`, `gradeLabel`, `formatVerifyInfo` | Từ điển VI/EN, nút chuyển `VI`/`EN` trên header, lưu `localStorage`, cập nhật trực tiếp UI/cảnh báo/kết quả kiểm tra lại |
 | Helper | `xpathLiteral`, `cssAttrValue`, `copyToClipboard`, `eventTarget`, `matchHotkey` | Tiện ích dùng chung (`eventTarget` xuyên Shadow DOM qua `composedPath`; `matchHotkey` hỗ trợ `e.code` trên macOS/Telex và chặn AltGr) |
 | Engine cơ bản | `getBasicSelector`, `getBasicXPath` | Mô phỏng locator kiểu Chrome DevTools |
 | Engine nâng cao | `DYNAMIC_PATTERNS`, `isDynamic`, `isUtilityClass`, `getAdvancedSelfSelector`, `getAdvancedSelector`, `getAdvancedXPath` | Sinh locator ổn định, lọc class/id động (giữ BEM modifier `--`) và utility class kiểu Tailwind. **Lưu ý**: chế độ UI "Nâng cao" đã gộp vào Bền vững; engine này giữ lại trong code (có thể tái sử dụng) nhưng không còn tab riêng |
@@ -158,6 +160,7 @@ Mọi thay đổi phải đảm bảo:
 
 19. Chế độ hiển thị: chỉ còn 2 mode (Cơ bản / Bền vững); chế độ Nâng cao đã gộp vào Bền vững (phiên cũ `exportMode='advanced'` ép về `'durable'`, field `advanced` trong tab bỏ). Chế độ Cơ bản: CSS/XPath/`outerHTML` là **dòng click-to-copy dưới một nhãn chung** "Locator (Nhấn để copy)" (dòng `outerHTML` kèm số ký tự). Chế độ Bền vững hiển thị **Xếp hạng Locator (Nhấn để copy)** và **Cảnh báo độ bền** — đã bỏ field `outerHTML` và khối "Xuất cho RPA" khỏi UI (engine export + `durable.html` vẫn giữ trong state/code; nút `📋 JSON` trên `tab-toolbar` hỗ trợ copy JSON toàn bộ tab).
 20. Các nâng cấp độ bền & UX (đợt 5): `WeakRef` cho `hoveredElement` và `frameDocs` + gỡ `onLoad`/`TEST_OVERLAY_ID` khi cleanup; `matchHotkey` dùng `e.code` (macOS/Telex) và chặn AltGr; `clampPanelPos` giữ panel trong viewport; lọc Tailwind (`isUtilityClass`) mà vẫn giữ BEM `--`; đưa strategy `combined` vào `candidates`; Shadow DOM trả `countXPath === -1` và không sinh XPath sai; hỗ trợ `exact: true` khi xung đột substring, `aria-labelledby` nhiều ID, `<label>` bọc `<select>`, `frameLocator`, thuộc tính ưu tiên tùy chỉnh (`__locator_inspector_attrs__`), `verifyActiveTab` cập nhật `candidates` + re-attach tab `restored`, Live Tester (`🔍`), hover preview multi-overlay, tooltip Pick mode và nút thu gọn (`—`).
+21. Song ngữ VI/EN: mặc định `'vi'`; bấm nút `VI`/`EN` hoặc gọi `setLang('en')` chuyển toàn bộ UI, chiến lược, xếp hạng, cảnh báo và kết quả kiểm tra lại sang tiếng Anh (và ngược lại), lưu ở `localStorage['__locator_inspector_lang__']`, tự khôi phục khi tải lại trang và fallback về `'vi'` nếu giá trị lưu không hợp lệ.
 
 **Harness tự động (dev-only, không thuộc file phát hành)**: `tests/verify.js` chạy các case trên trong jsdom. Chạy: `cd tests && npm install && npm run test` (yêu cầu Node.js + jsdom; jsdom không có `CSS.escape` nên harness tự polyfill).
 

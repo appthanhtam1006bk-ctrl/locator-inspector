@@ -18,9 +18,9 @@ const exportSnippet = `
     isDynamic, isUtilityClass, clampPanelPos, matchHotkey, parseCustomAttrs, loadCustomAttrs,
     runTester, getFrameLocatorPrefix, getCombinedSuggestion, getAccessibleName, getLabelText,
     getImplicitRole, buildCssCandidates, buildXPathCandidates, getAnchoredXPathPath,
-    isOwnUI, eventTarget,
+    isOwnUI, eventTarget, setLang, loadLang, saveLang, t, buildWarnings,
     hotkeys, state, shadow, host,
-    CONST: { PANEL_ID, OVERLAY_ID, TEST_OVERLAY_ID, STATE_KEY, HOTKEYS_KEY, ATTRS_KEY, STORE_KEY, LEGACY_STORE_KEY }
+    CONST: { PANEL_ID, OVERLAY_ID, TEST_OVERLAY_ID, STATE_KEY, HOTKEYS_KEY, ATTRS_KEY, LANG_KEY, STORE_KEY, LEGACY_STORE_KEY }
   };
 })();`;
 
@@ -456,6 +456,70 @@ function ok(name, cond, extra) {
   const dur = T.getDurableLocators(noDatasetBtn);
   ok('getDurableLocators không lỗi và vẫn đọc data-testid khi dataset=undefined',
     dur && dur.css === '[data-testid="no-ds-btn"]', dur && dur.css);
+}
+
+// ---------- R. Song ngữ Tiếng Việt / Tiếng Anh (VI / EN) ----------
+{
+  const w = makeDom(html);
+  const T = w.__test;
+  const doc = w.document;
+
+  ok('mặc định state.lang là vi', T.state.lang === 'vi');
+  ok('nút ngôn ngữ mặc định hiển thị VI', T.shadow.getElementById('lang-btn').textContent === 'VI');
+
+  // Thêm tab cho button thiếu định danh trước khi đổi ngôn ngữ để kiểm tra cập nhật trực tiếp
+  const warnTargetEl = doc.querySelector('[data-testid="card-1"] button');
+  T.addTab(warnTargetEl);
+  const tab = T.state.tabs[0];
+
+  T.setLang('en');
+  ok('setLang("en") cập nhật state.lang và localStorage',
+    T.state.lang === 'en' && w.localStorage.getItem(T.CONST.LANG_KEY) === 'en');
+  ok('chrome cập nhật sang tiếng Anh (EN, Durable, Basic)',
+    T.shadow.getElementById('lang-btn').textContent === 'EN'
+    && T.shadow.getElementById('lbl-mode-durable').textContent === 'Durable'
+    && T.shadow.getElementById('lbl-mode-basic').textContent === 'Basic'
+    && T.shadow.getElementById('tab-search').placeholder === 'Filter tabs by name...');
+  ok('matchesBadgeHtml(0) sang No match', T.matchesBadgeHtml(0).includes('No match'));
+
+  const hc = T.buildClassicHtml('basic', tab.basic, {}, doc);
+  ok('buildClassicHtml sang tiếng Anh (Locators (Click to copy), chars)',
+    hc.includes('Locators (Click to copy)') && hc.includes('chars'));
+
+  const hd = T.buildDurableHtml(tab, tab.durable, {});
+  ok('buildDurableHtml sang tiếng Anh (Ranked Locators, Re-verify, Durability Warnings)',
+    hd.includes('Ranked Locators (Click to copy)') && hd.includes('Re-verify') && hd.includes('Durability Warnings'));
+  ok('tab.durable.warnings tự cập nhật sang tiếng Anh khi đổi ngôn ngữ',
+    tab.durable.warnings.some(msg => msg.includes('Element lacks a stable identifier')),
+    JSON.stringify(tab.durable.warnings));
+  ok('tab.durable.grade tự cập nhật nhãn tiếng Anh',
+    ['Durable', 'Medium', 'Fragile'].includes(tab.durable.grade.label),
+    JSON.stringify(tab.durable.grade));
+
+  T.verifyActiveTab();
+  ok('verifyActiveTab hiển thị kết quả bằng tiếng Anh',
+    T.shadow.getElementById('verify-result').textContent.includes('Verified at'));
+
+  // Nhấn nút #lang-btn chuyển về VI
+  T.shadow.getElementById('lang-btn').click();
+  ok('nhấn nút #lang-btn chuyển về vi',
+    T.state.lang === 'vi'
+    && T.shadow.getElementById('lang-btn').textContent === 'VI'
+    && T.shadow.getElementById('lbl-mode-durable').textContent === 'Bền vững'
+    && T.shadow.getElementById('verify-result').textContent.includes('Đã kiểm tra lúc'));
+
+  // Khởi tạo phiên mới với localStorage đã lưu 'en'
+  const wEn = makeDom(html, (win) => {
+    win.localStorage.setItem('__locator_inspector_lang__', 'en');
+  });
+  ok('khởi tạo tự khôi phục ngôn ngữ en từ localStorage',
+    wEn.__test.state.lang === 'en' && wEn.__test.shadow.getElementById('lang-btn').textContent === 'EN');
+
+  // Giá trị ngôn ngữ không hợp lệ rơi về mặc định 'vi'
+  const wBad = makeDom(html, (win) => {
+    win.localStorage.setItem('__locator_inspector_lang__', 'fr');
+  });
+  ok('giá trị ngôn ngữ không hợp lệ trong localStorage rơi về vi', wBad.__test.state.lang === 'vi');
 }
 
 console.log(`\n== ${pass} PASS / ${fail} FAIL ==`);
